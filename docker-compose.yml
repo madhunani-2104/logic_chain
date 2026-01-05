@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: logichain-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: logichain
+      MYSQL_USER: logichain
+      MYSQL_PASSWORD: logichain123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    networks:
+      - logichain-network
+
+  backend:
+    build: .
+    container_name: logichain-backend
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/logichain?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: logichain
+      SPRING_DATASOURCE_PASSWORD: logichain123
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    depends_on:
+      - mysql
+    networks:
+      - logichain-network
+    restart: unless-stopped
+
+  frontend:
+    image: nginx:alpine
+    container_name: logichain-frontend
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    depends_on:
+      - backend
+    networks:
+      - logichain-network
+
+networks:
+  logichain-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
